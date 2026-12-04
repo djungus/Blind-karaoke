@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mic Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: a stage-lit host console. Top bar of tabs; each round puts the video or board center stage with big host controls beneath. */
+:root{
+  --bg:#16121F; --surface:#221C30; --raise:#2D2640; --ink:#F5F0FB; --muted:#ADA3C2; --line:#3A3150;
+  --amber:#FFB23F; --amber-ink:#1E1407; --pink:#FF5D8F; --ok:#3FD18A; --ok-ink:#06210F; --bad:#FF6B6B;
+  --display:"Big Shoulders Display","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.45;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:900;letter-spacing:.01em;text-wrap:balance}
+p{margin:0}
+.gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.top .in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:var(--display);font-weight:900;font-size:2rem;line-height:1;margin-right:auto;letter-spacing:.02em}
+.brand span{color:var(--amber)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:transparent;border:1.5px solid transparent;border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+
+main{max-width:1400px;margin:0 auto;padding-block:24px 64px}
+.panel{display:flex;flex-direction:column;gap:20px}
+
+/* generic */
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card h2{font-size:1.6rem}
+.note{color:var(--muted);font-size:.95rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;align-items:start}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600}
+input[type=text],input[type=url],input[type=number],textarea,select{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;cursor:pointer;background:var(--raise);color:var(--ink)}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn.amber{background:var(--amber);color:var(--amber-ink)}
+.btn.ok{background:var(--ok);color:var(--ok-ink)}
+.btn.pink{background:var(--pink);color:#2A0714}
+.btn.line{background:transparent;border:1.5px solid var(--line)}
+.btn.big{font-size:1.4rem;padding:18px 28px;border-radius:14px}
+.status{font-weight:600}
+.status.ok{color:var(--ok)} .status.bad{color:var(--bad)}
+kbd{font-family:var(--body);font-size:.8em;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;color:var(--muted)}
+
+/* play view */
+.playhead{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.roundname{display:flex;flex-direction:column;gap:2px}
+.roundname .eyebrow{color:var(--amber);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.roundname h1{font-size:clamp(2.4rem,5vw,3.6rem);line-height:.95}
+.meters{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+.meter{display:flex;flex-direction:column;align-items:flex-end}
+.meter span{color:var(--muted);font-weight:600;font-size:.9rem}
+.meter b{font-family:var(--display);font-weight:900;font-size:clamp(3rem,7vw,5.2rem);line-height:.9;font-variant-numeric:tabular-nums}
+.meter.timer b{color:var(--amber)}
+.meter.timer.low b{color:var(--pink)}
+.picker{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.chip small{color:var(--muted);font-weight:600}
+.chip[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+.chip[aria-pressed="true"] small{color:var(--amber-ink)}
+.chip:disabled{opacity:.5;cursor:not-allowed}
+.stagewrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.stage{position:relative;width:min(100%,calc((100vh - 400px)*16/9));min-width:min(100%,420px);aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;border:1.5px solid var(--line);margin-inline:auto}
+.stage iframe,#player{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;
+  background:radial-gradient(ellipse at 50% 0%,#3B2A5A 0%,var(--bg) 70%)}
+.cover h2{font-size:clamp(2rem,5vw,3.4rem)}
+.cover p{color:var(--muted);max-width:44ch}
+.nowtitle{font-family:var(--display);font-weight:900;font-size:clamp(1.8rem,4vw,3rem);line-height:1;text-align:center;min-height:1em;overflow-wrap:anywhere}
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+.skipwait{color:var(--muted);font-weight:600;min-width:9ch;text-align:center}
+.keys{text-align:center;color:var(--muted);font-size:.9rem}
+.result{background:var(--surface);border:2px solid var(--amber);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.result h2{font-size:clamp(2rem,4vw,3rem)}
+.result ol{margin:0;padding-left:1.3em;text-align:left;color:var(--muted);columns:2;column-gap:32px}
+@media (max-width:640px){.result ol{columns:1}}
+.tally{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tally span{border-radius:999px;padding:4px 12px;font-weight:700;background:var(--raise)}
+.tally .v{background:var(--amber);color:var(--amber-ink)}
+.tally .c{background:var(--pink);color:#2A0714}
+
+/* round 3 */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.drop.over{border-color:var(--amber);background:var(--raise)}
+.uplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:14px}
+.up{display:flex;flex-direction:column;gap:8px;min-width:0}
+.up img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;border:1.5px solid var(--line)}
+.up .row{flex-wrap:nowrap}
+.up input{flex:1}
+.x{background:transparent;border:1.5px solid var(--line);border-radius:8px;width:40px;height:40px;cursor:pointer;flex-shrink:0}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:20px;align-items:start}
+@media (max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px}
+.flip{perspective:1200px;background:none;border:0;padding:0;cursor:zoom-in;text-align:left}
+.flip .inner{position:relative;width:100%;aspect-ratio:9/16;transition:transform .7s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1.5px solid var(--line)}
+.face.front{background:#000}
+.face.front img{width:100%;height:100%;object-fit:contain}
+.face.back{transform:rotateY(180deg);background:var(--amber);color:var(--amber-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center}
+.face.back b{font-family:var(--display);font-weight:900;font-size:clamp(1.8rem,3vw,2.6rem);line-height:1;overflow-wrap:anywhere}
+.num{position:absolute;top:8px;left:8px;background:var(--bg);color:var(--ink);border-radius:999px;min-width:34px;height:34px;display:grid;place-items:center;font-weight:800;padding:0 8px;z-index:2;border:1.5px solid var(--line)}
+.face.back .num{background:var(--amber-ink);color:var(--amber);border-color:transparent}
+.bank{position:sticky;top:90px}
+.bank ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.bank li{background:var(--raise);border-radius:999px;padding:6px 14px;font-weight:700}
+.r3scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.r3scores label{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--raise);border-radius:10px;padding:8px 12px;font-weight:600}
+.r3scores input{width:90px}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(10,7,16,.92);display:flex;align-items:center;justify-content:center;gap:16px;padding:24px}
+.lb img{max-width:min(92vw,720px);max-height:86vh;object-fit:contain;border-radius:12px}
+.lb .cap{position:absolute;top:18px;left:0;right:0;text-align:center;font-family:var(--display);font-weight:900;font-size:2.2rem}
+.lb .nav{background:var(--raise);border:0;border-radius:999px;width:56px;height:56px;font-size:1.6rem;cursor:pointer;flex-shrink:0}
+.lb .close{position:absolute;top:16px;right:max(16px,env(safe-area-inset-right,0px))}
+
+/* scores */
+.scoretable{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:12px 14px;text-align:right;border-bottom:1.5px solid var(--line)}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.9rem}
+td{font-size:1.4rem;font-weight:700}
+td.team{font-family:var(--display);font-weight:900;font-size:2rem}
+td.total{color:var(--amber);font-family:var(--display);font-weight:900;font-size:2.4rem}
+tr.lead td.team{color:var(--amber)}
+td input{width:90px;text-align:right;font-size:1.1rem}
+
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--raise);border:1.5px solid var(--line);border-radius:12px;padding:12px 18px;z-index:60;font-weight:600;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in gut">
+  <div class="brand">Mic <span>Check</span></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-tab="setup" id="t-setup">Setup</button>
+    <button class="tab" role="tab" data-tab="r1" id="t-r1">Round 1</button>
+    <button class="tab" role="tab" data-tab="r2" id="t-r2">Round 2</button>
+    <button class="tab" role="tab" data-tab="r3" id="t-r3">Round 3</button>
+    <button class="tab" role="tab" data-tab="scores" id="t-scores">Scores</button>
+  </nav>
+</div></header>
+
+<main class="gut">
+  <!-- SETUP -->
+  <section class="panel" id="v-setup" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h2>Teams</h2>
+        <div class="field">
+          <label for="teamsInput">One team per line</label>
+          <textarea id="teamsInput" spellcheck="false" placeholder="Team name&#10;Team name"></textarea>
+        </div>
+        <div class="row"><button class="btn amber" id="saveTeams" type="button">Save teams</button><span class="status" id="teamsStatus" role="status"></span></div>
+        <p class="note">Scores are kept by team name, so renaming a team starts it at zero.</p>
+      </div>
+
+      <div class="card">
+        <h2>Playlists</h2>
+        <div class="field">
+          <label for="pl1">Round 1: songs with vocals</label>
+          <input id="pl1" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="pl2">Round 2: karaoke instrumentals</label>
+          <input id="pl2" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off">
+        </div>
+        <div class="row"><button class="btn amber" id="loadLists" type="button" disabled>Load playlists</button><span class="status" id="listStatus" role="status">Waiting for YouTube…</span></div>
+        <p class="note">Make each playlist public or unlisted. Songs are shuffled and never repeat between teams. Videos that can't be embedded are skipped automatically, without using up any time.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rules and points</h2>
+      <div class="settings">
+        <div class="field"><label for="s-r1sec">Round 1 time (seconds)</label><input id="s-r1sec" type="number" min="10" step="5"></div>
+        <div class="field"><label for="s-skip">Skip unlocks after (seconds)</label><input id="s-skip" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-r1start">Start each song at (seconds)</label><input id="s-r1start" type="number" min="0" step="5"></div>
+        <div class="field"><label for="s-r1pts">Round 1 points per song</label><input id="s-r1pts" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-r2n">Round 2 songs per team</label><input id="s-r2n" type="number" min="1" step="1"></div>
+        <div class="field"><label for="s-verse">Round 2 verse points</label><input id="s-verse" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-chorus">Round 2 chorus points</label><input id="s-chorus" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-r3pts">Round 3 points per match</label><input id="s-r3pts" type="number" min="0" step="1"></div>
+      </div>
+      <p class="note">Changes save as you type.</p>
+    </div>
+
+    <div class="card">
+      <h2>Reset</h2>
+      <div class="row" id="resetRow">
+        <button class="btn line" type="button" data-reset="songs">Allow played songs again</button>
+        <button class="btn line" type="button" data-reset="scores">Clear all scores</button>
+      </div>
+      <p class="status" id="resetStatus" role="status"></p>
+    </div>
+  </section>
+
+  <!-- ROUNDS 1 & 2 -->
+  <section class="panel" id="v-play" hidden>
+    <div class="playhead">
+      <div class="roundname"><span class="eyebrow" id="playEyebrow">Round 1</span><h1 id="playTitle">Name that song</h1></div>
+      <div class="meters">
+        <div class="meter" id="meterA"><span id="meterALabel">Songs</span><b id="meterAVal">0</b></div>
+        <div class="meter timer" id="meterB"><span id="meterBLabel">Time</span><b id="meterBVal">2:00</b></div>
+      </div>
+    </div>
+
+    <div class="row" id="pickRow">
+      <div class="picker" id="picker" role="group" aria-label="Team"></div>
+      <button class="btn amber" id="startBtn" type="button" disabled>Start</button>
+    </div>
+
+    <div class="stagewrap">
+      <div class="stage">
+        <div id="player"></div>
+        <div class="cover" id="cover"><h2 id="coverTitle">Pick a team</h2><p id="coverText">Then press Start. The first song plays right away.</p></div>
+      </div>
+      <div class="nowtitle" id="nowTitle" aria-live="polite"></div>
+    </div>
+
+    <div class="controls" id="c1" hidden>
+      <button class="btn ok big" id="r1Correct" type="button">Correct</button>
+      <button class="btn line big" id="r1Skip" type="button" hidden>Skip</button>
+      <span class="skipwait" id="r1SkipWait"></span>
+      <button class="btn line" id="pauseBtn1" type="button">Pause</button>
+      <button class="btn line" id="r1Stop" type="button">End turn</button>
+    </div>
+    <p class="keys" id="k1" hidden><kbd>Enter</kbd> correct · <kbd>S</kbd> skip · <kbd>P</kbd> pause</p>
+
+    <div class="controls" id="c2" hidden>
+      <button class="btn amber big" id="r2Verse" type="button">Verse</button>
+      <button class="btn pink big" id="r2Chorus" type="button">Chorus</button>
+      <button class="btn line big" id="r2Miss" type="button">Miss</button>
+      <button class="btn line" id="r2Back" type="button">Back 10s</button>
+      <button class="btn line" id="pauseBtn2" type="button">Pause</button>
+      <button class="btn line" id="r2Replace" type="button">Swap song</button>
+    </div>
+    <p class="keys" id="k2" hidden><kbd>V</kbd> verse · <kbd>C</kbd> chorus · <kbd>M</kbd> miss · <kbd>P</kbd> pause · Swap song doesn't use up a turn</p>
+
+    <div class="result" id="result" hidden>
+      <h2 id="resTitle"></h2>
+      <p id="resText"></p>
+      <div class="tally" id="resTally" hidden></div>
+      <ol id="resList"></ol>
+      <div class="row" style="justify-content:center">
+        <button class="btn amber" id="graceBtn" type="button" hidden>+1 for the last song</button>
+        <button class="btn line" id="doneBtn" type="button">Next team</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUND 3 -->
+  <section class="panel" id="v-r3" hidden>
+    <div class="roundname"><span class="eyebrow">Round 3</span><h1 style="font-size:clamp(2.4rem,5vw,3.6rem);line-height:.95">Whose Wrapped?</h1></div>
+
+    <div id="r3Setup" class="panel">
+      <div class="card">
+        <label class="drop" id="drop">
+          <h2>Add Wrapped screenshots</h2>
+          <span class="note">Drop images here or choose them. They stay in this browser tab only and are never uploaded. Reloading or closing the tab clears them.</span>
+          <span class="btn amber">Choose images</span>
+          <input id="files" type="file" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <div class="card" id="upCard" hidden>
+        <div class="row" style="justify-content:space-between"><h2>Name each one</h2><span class="note" id="upCount"></span></div>
+        <div class="uplist" id="uplist"></div>
+        <div class="row"><button class="btn amber big" id="showBoard" type="button">Shuffle and show the board</button><span class="status bad" id="upStatus" role="status"></span></div>
+      </div>
+    </div>
+
+    <div id="r3Board" class="panel" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button class="btn amber big" id="revealNext" type="button">Reveal next</button>
+          <button class="btn line" id="revealAll" type="button">Reveal all</button>
+          <button class="btn line" id="hideAll" type="button">Hide all</button>
+        </div>
+        <div class="row">
+          <span class="note" id="revealCount"></span>
+          <button class="btn line" id="backToSetup" type="button">Edit cards</button>
+        </div>
+      </div>
+      <p class="keys"><kbd>R</kbd> reveal next · click a card to zoom in</p>
+      <div class="board">
+        <div class="cards" id="cards"></div>
+        <aside class="card bank"><h2>Name bank</h2><ul id="bank"></ul></aside>
+      </div>
+      <div class="card">
+        <h2>Correct matches per team</h2>
+        <div class="r3scores" id="r3scores"></div>
+        <p class="note">Each match is worth the Round 3 points set on the Setup tab.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCORES -->
+  <section class="panel" id="v-scores" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h1 style="font-size:clamp(2.4rem,5vw,3.6rem)">Scoreboard</h1>
+      <button class="btn line" id="editScores" type="button">Edit scores</button>
+    </div>
+    <div class="card scoretable">
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th><th scope="col">Total</th></tr></thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="scoreNote"></p>
+  </section>
+</main>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Wrapped card">
+  <div class="cap" id="lbCap"></div>
+  <button class="nav" id="lbPrev" type="button" aria-label="Previous card">‹</button>
+  <img id="lbImg" alt="">
+  <button class="nav" id="lbNext" type="button" aria-label="Next card">›</button>
+  <button class="btn line close" id="lbClose" type="button">Close</button>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="miccheck:v1";
+  var DEF={teams:[],settings:{r1sec:120,skip:15,r1start:0,r1pts:1,r2n:4,verse:2,chorus:1,r3pts:1},
+    lists:{r1:{url:"",ids:[]},r2:{url:"",ids:[]}},used:{r1:[],r2:[]},bad:[],scores:{}};
+  var D;
+  try{D=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){D=null}
+  if(!D||typeof D!=="object")D=JSON.parse(JSON.stringify(DEF));
+  for(var k in DEF)if(!(k in D))D[k]=JSON.parse(JSON.stringify(DEF[k]));
+  for(var s in DEF.settings)if(!(s in D.settings))D.settings[s]=DEF.settings[s];
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+  var $=function(id){return document.getElementById(id)};
+  function sc(team){if(!D.scores[team])D.scores[team]={r1:0,r2:0,r3:0};return D.scores[team]}
+  function fmt(ms){var t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+":"+(t%60<10?"0":"")+(t%60)}
+  var toastT;function toast(msg){var t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3500)}
+  function typing(e){var n=e.target&&e.target.tagName;return n==="INPUT"||n==="TEXTAREA"||n==="SELECT"||(e.target&&e.target.isContentEditable)}
+
+  /* ---------- tabs ---------- */
+  var tab="setup";
+  function show(t){
+    if(tab!==t&&(tab==="r1"||tab==="r2")&&RUN.mode)stopRound(true);
+    tab=t;
+    document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t)});
+    $("v-setup").hidden=t!=="setup";$("v-play").hidden=!(t==="r1"||t==="r2");$("v-r3").hidden=t!=="r3";$("v-scores").hidden=t!=="scores";
+    if(t==="r1"||t==="r2")renderPlay();
+    if(t==="r3")renderR3();
+    if(t==="scores")renderScores();
+    if(t==="setup")renderSetup();
+  }
+  document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab)})});
+
+  /* ---------- setup ---------- */
+  var SETS={"s-r1sec":"r1sec","s-skip":"skip","s-r1start":"r1start","s-r1pts":"r1pts","s-r2n":"r2n","s-verse":"verse","s-chorus":"chorus","s-r3pts":"r3pts"};
+  function renderSetup(){
+    $("teamsInput").value=D.teams.join("\n");
+    $("pl1").value=D.lists.r1.url;$("pl2").value=D.lists.r2.url;
+    for(var id in SETS)$(id).value=D.settings[SETS[id]];
+    listStatus();
+  }
+  Object.keys(SETS).forEach(function(id){$(id).addEventListener("input",function(){var v=parseFloat(this.value);if(!isNaN(v)&&v>=0){D.settings[SETS[id]]=v;save()}})});
+  $("saveTeams").addEventListener("click",function(){
+    var seen={},list=[];$("teamsInput").value.split("\n").forEach(function(l){l=l.trim();if(l&&!seen[l.toLowerCase()]){seen[l.toLowerCase()]=1;list.push(l)}});
+    D.teams=list;list.forEach(sc);save();
+    $("teamsStatus").className="status ok";$("teamsStatus").textContent=list.length+" team"+(list.length===1?"":"s")+" saved";
+  });
+  function listStatus(){
+    var el=$("listStatus");
+    if(!ytReady){el.className="status";el.textContent="Waiting for YouTube…";return}
+    var a=D.lists.r1.ids.length,b=D.lists.r2.ids.length;
+    el.className="status"+(a&&b?" ok":"");
+    el.textContent=(a||b)?("Round 1: "+a+" songs ("+left("r1")+" unplayed) · Round 2: "+b+" songs ("+left("r2")+" unplayed)"):"No playlists loaded yet";
+  }
+  function left(r){var u={};D.used[r].concat(D.bad).forEach(function(i){u[i]=1});return D.lists[r].ids.filter(function(i){return !u[i]}).length}
+  function parseList(v){v=String(v||"").trim();var m=v.match(/[?&]list=([A-Za-z0-9_-]+)/);if(m)return m[1];if(/^[A-Za-z0-9_-]{10,}$/.test(v))return v;return ""}
+  $("loadLists").addEventListener("click",function(){
+    var u1=$("pl1").value.trim(),u2=$("pl2").value.trim(),id1=parseList(u1),id2=parseList(u2),el=$("listStatus");
+    if(!id1&&!id2){el.className="status bad";el.textContent="Paste a YouTube playlist link (it contains list=…).";return}
+    if((u1&&!id1)||(u2&&!id2)){el.className="status bad";el.textContent="One link isn't a playlist link. It should contain list=…";return}
+    var btn=this;btn.disabled=true;el.className="status";el.textContent="Loading…";
+    var jobs=[];if(id1)jobs.push(["r1",id1,u1]);if(id2)jobs.push(["r2",id2,u2]);
+    (function next(){
+      if(!jobs.length){btn.disabled=false;save();listStatus();return}
+      var j=jobs.shift();
+      fetchPlaylist(j[1]).then(function(ids){
+        if(D.lists[j[0]].url!==j[2])D.used[j[0]]=[];
+        D.lists[j[0]]={url:j[2],ids:ids};next();
+      },function(){btn.disabled=false;el.className="status bad";el.textContent="Couldn't load the "+(j[0]==="r1"?"Round 1":"Round 2")+" playlist. Check it's public or unlisted.";});
+    })();
+  });
+  $("resetRow").addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;var what=b.dataset.reset,st=$("resetStatus");
+    if(b.dataset.armed!=="1"){
+      document.querySelectorAll("#resetRow button").forEach(function(x){x.dataset.armed="";x.textContent=x.dataset.reset==="songs"?"Allow played songs again":"Clear all scores"});
+      b.dataset.armed="1";b.textContent=what==="songs"?"Click again to confirm":"Click again to clear scores";return}
+    if(what==="songs"){D.used={r1:[],r2:[]};D.bad=[];st.textContent="Every song can play again."}
+    else{D.scores={};D.teams.forEach(sc);st.textContent="All scores are back to zero."}
+    b.dataset.armed="";b.textContent=what==="songs"?"Allow played songs again":"Clear all scores";
+    st.className="status ok";save();listStatus();
+  });
+
+  /* ---------- YouTube ---------- */
+  var player=null,ytReady=false,ytState=-1;
+  window.onYouTubeIframeAPIReady=function(){
+    player=new YT.Player("player",{width:"100%",height:"100%",playerVars:{rel:0,playsinline:1,modestbranding:1,disablekb:1},
+      events:{onReady:function(){ytReady=true;$("loadLists").disabled=false;listStatus();renderPlay()},
+        onStateChange:onState,onError:onErr}});
+  };
+  (function(){var s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=function(){$("listStatus").className="status bad";$("listStatus").textContent="YouTube didn't load. Check your connection and reload."};document.head.appendChild(s)})();
+
+  function fetchPlaylist(id){
+    return new Promise(function(res,rej){
+      player.cuePlaylist({listType:"playlist",list:id});
+      var t0=Date.now(),iv=setInterval(function(){
+        var p=null;try{p=player.getPlaylist()}catch(e){}
+        if(p&&p.length){clearInterval(iv);try{player.stopVideo()}catch(e){}res(p.slice())}
+        else if(Date.now()-t0>15000){clearInterval(iv);rej()}
+      },300);
+    });
+  }
+  function cleanTitle(t){
+    t=String(t||"");
+    t=t.replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|karaoke|instrumental|\bhd\b|4k|remaster|\bmv\b|m\/v|with lyrics|no backing|sing king)[^\)\]]*[\)\]]/gi,"");
+    t=t.replace(/\s*\|.*$/,"").replace(/\s*-\s*(karaoke|instrumental).*$/i,"").replace(/\s{2,}/g," ").trim();
+    return t;
+  }
+  function onState(e){
+    ytState=e.data;
+    if(RUN.mode&&RUN.currentId&&(e.data===1||e.data===3)&&!RUN.title){
+      var d=null;try{d=player.getVideoData()}catch(x){}
+      if(d&&d.title){RUN.title=cleanTitle(d.title)||d.title;$("nowTitle").textContent=RUN.title}
+    }
+    if(RUN.mode&&e.data===0&&!RUN.paused){ // song ended
+      if(RUN.mode==="r1")nextSong(); else toast("Song ended. Score it, or press Back 10s.");
+    }
+  }
+  function onErr(){
+    if(!RUN.mode||!RUN.currentId)return;
+    if(D.bad.indexOf(RUN.currentId)<0)D.bad.push(RUN.currentId);save();
+    toast("Skipped a video that can't play here. No time was used.");
+    if(RUN.mode==="r1")RUN.creditMs=RUN.songWall; // refund time spent on the broken video
+    nextSong();
+  }
+
+  /* ---------- rounds 1 & 2 ---------- */
+  var RUN={mode:null,team:null,paused:false,remain:0,songMs:0,count:0,done:0,points:0,currentId:null,title:"",log:[],creditMs:0,ended:false};
+  var picked=null;
+  function round(){return tab==="r2"?"r2":"r1"}
+  function renderPlay(){
+    if(!(tab==="r1"||tab==="r2"))return;
+    var r=round(),busy=!!RUN.mode;
+    $("playEyebrow").textContent=r==="r1"?"Round 1":"Round 2";
+    $("playTitle").textContent=r==="r1"?"Name that song":"Blind karaoke";
+    var pk=$("picker");pk.innerHTML="";
+    if(!D.teams.length){var n=document.createElement("span");n.className="note";n.textContent="Add teams on the Setup tab first.";pk.appendChild(n)}
+    D.teams.forEach(function(t){
+      var b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",String(picked===t));b.disabled=busy;
+      b.appendChild(document.createTextNode(t));
+      var v=sc(t)[r];if(v){var sm=document.createElement("small");sm.textContent=(r==="r1"?v+" songs":v+" pts");b.appendChild(sm)}
+      b.addEventListener("click",function(){picked=t;$("result").hidden=true;renderPlay()});pk.appendChild(b);
+    });
+    var hasList=D.lists[r].ids.length>0;
+    $("startBtn").disabled=busy||!picked||!ytReady||!hasList;
+    $("startBtn").textContent=picked?"Start "+picked:"Start";
+    $("pickRow").hidden=busy;
+    $("c1").hidden=!(busy&&r==="r1");$("k1").hidden=$("c1").hidden;
+    $("c2").hidden=!(busy&&r==="r2");$("k2").hidden=$("c2").hidden;
+    $("cover").hidden=busy;
+    if(!busy){
+      $("nowTitle").textContent="";
+      if(!ytReady){$("coverTitle").textContent="Loading YouTube…";$("coverText").textContent="This takes a second."}
+      else if(!hasList){$("coverTitle").textContent="No playlist yet";$("coverText").textContent="Paste the "+(r==="r1"?"Round 1":"Round 2")+" playlist link on the Setup tab and press Load."}
+      else if(!picked){$("coverTitle").textContent="Pick a team";$("coverText").textContent=r==="r1"?"Then press Start. The first song plays right away and the clock starts.":"Then press Start. Each team gets "+D.settings.r2n+" songs."}
+      else{$("coverTitle").textContent=picked;$("coverText").textContent=r==="r1"?"Guesser, turn away from the screen. Teammates can mime and mouth, but not speak.":"Singer, turn away from the screen. Jump in on a verse ("+D.settings.verse+" pts) or the chorus ("+D.settings.chorus+" pts)."}
+    }
+    meters();
+  }
+  function meters(){
+    var r=round();
+    if(r==="r1"){
+      $("meterALabel").textContent="Songs";$("meterAVal").textContent=RUN.mode?RUN.count:(picked?sc(picked).r1:0);
+      $("meterB").hidden=false;$("meterBLabel").textContent="Time";
+      var ms=RUN.mode?RUN.remain:D.settings.r1sec*1000;$("meterBVal").textContent=fmt(ms);
+      $("meterB").classList.toggle("low",!!RUN.mode&&RUN.remain<=15000);
+    }else{
+      $("meterALabel").textContent="Points";$("meterAVal").textContent=RUN.mode?RUN.points:(picked?sc(picked).r2:0);
+      $("meterB").hidden=false;$("meterB").classList.remove("low");$("meterBLabel").textContent="Song";
+      $("meterBVal").textContent=RUN.mode?Math.min(RUN.done+1,D.settings.r2n)+"/"+D.settings.r2n:"0/"+D.settings.r2n;
+    }
+  }
+  function pickId(r){
+    var u={};D.used[r].concat(D.bad).forEach(function(i){u[i]=1});
+    var pool=D.lists[r].ids.filter(function(i){return !u[i]});
+    if(!pool.length){
+      D.used[r]=[];toast("Every song has been played once, so the playlist starts over.");
+      pool=D.lists[r].ids.filter(function(i){return D.bad.indexOf(i)<0});
+      if(!pool.length)return null;
+    }
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function nextSong(){
+    var r=RUN.mode,id=pickId(r);
+    if(!id){toast("None of the videos in this playlist can play here.");stopRound(false);return}
+    D.used[r].push(id);save();
+    RUN.currentId=id;RUN.title="";RUN.songMs=0;RUN.songWall=0;$("nowTitle").textContent="";
+    if(RUN.creditMs){RUN.remain+=RUN.creditMs;RUN.creditMs=0}
+    try{player.loadVideoById({videoId:id,startSeconds:r==="r1"?(+D.settings.r1start||0):0})}catch(e){}
+    RUN.paused=false;pauseLabels();updSkip();meters();
+  }
+  $("startBtn").addEventListener("click",function(){
+    var r=round();if(!picked||RUN.mode)return;
+    RUN={mode:r,team:picked,paused:false,remain:D.settings.r1sec*1000,songMs:0,songWall:0,count:0,done:0,points:0,currentId:null,title:"",log:[],marks:[],creditMs:0,ended:false};
+    if(r==="r1")sc(picked).r1=0;else sc(picked).r2=0;save();
+    $("result").hidden=true;renderPlay();nextSong();
+  });
+  function stopRound(silent){
+    try{player.stopVideo()}catch(e){}
+    var r=RUN.mode;RUN.mode=null;RUN.currentId=null;
+    if(!silent&&r)showResult(r);
+    renderPlay();
+  }
+  function showResult(r){
+    var t=RUN.team,res=$("result");res.hidden=false;
+    $("resTitle").textContent=r==="r1"?"Time! "+t+" got "+RUN.count+" song"+(RUN.count===1?"":"s"):t+" scored "+RUN.points+" point"+(RUN.points===1?"":"s");
+    $("resText").textContent=r==="r1"?"Saved to the scoreboard.":"Saved to the scoreboard.";
+    var ol=$("resList");ol.innerHTML="";
+    RUN.log.forEach(function(l){var li=document.createElement("li");li.textContent=l;ol.appendChild(li)});
+    ol.hidden=!RUN.log.length;
+    $("graceBtn").hidden=r!=="r1";$("graceBtn").disabled=false;$("graceBtn").textContent="+1 for the last song";
+    var tl=$("resTally");tl.innerHTML="";tl.hidden=r!=="r2";
+    if(r==="r2"){RUN.marks.forEach(function(m){var s=document.createElement("span");s.className=m==="verse"?"v":m==="chorus"?"c":"";s.textContent=m==="verse"?"Verse":m==="chorus"?"Chorus":"Miss";tl.appendChild(s)})}
+    RUN.resultTeam=t;
+  }
+  $("graceBtn").addEventListener("click",function(){
+    var t=RUN.resultTeam;if(!t)return;sc(t).r1+=1;save();
+    $("resTitle").textContent="Time! "+t+" got "+sc(t).r1+" song"+(sc(t).r1===1?"":"s");
+    this.disabled=true;this.textContent="Added";
+  });
+  $("doneBtn").addEventListener("click",function(){$("result").hidden=true;
+    var i=D.teams.indexOf(picked);picked=D.teams[i+1]||null;renderPlay();if(picked)$("startBtn").focus()});
+
+  function updSkip(){
+    if(RUN.mode!=="r1"){return}
+    var need=(+D.settings.skip||0)*1000,ok=RUN.songMs>=need;
+    $("r1Skip").hidden=!ok;$("r1SkipWait").textContent=ok?"":"Skip in "+Math.ceil((need-RUN.songMs)/1000);
+  }
+  function pauseLabels(){$("pauseBtn1").textContent=RUN.paused?"Resume":"Pause";$("pauseBtn2").textContent=RUN.paused?"Resume":"Pause"}
+  function togglePause(){if(!RUN.mode)return;RUN.paused=!RUN.paused;try{RUN.paused?player.pauseVideo():player.playVideo()}catch(e){}pauseLabels()}
+  function r1Correct(){if(RUN.mode!=="r1")return;RUN.count++;RUN.log.push(RUN.title||"(untitled video)");sc(RUN.team).r1=RUN.count;save();meters();nextSong()}
+  function r1Skip(){if(RUN.mode!=="r1"||$("r1Skip").hidden)return;nextSong()}
+  $("r1Correct").addEventListener("click",r1Correct);
+  $("r1Skip").addEventListener("click",r1Skip);
+  $("pauseBtn1").addEventListener("click",togglePause);$("pauseBtn2").addEventListener("click",togglePause);
+  $("r1Stop").addEventListener("click",function(){if(RUN.mode==="r1")stopRound(false)});
+  function r2Mark(kind){
+    if(RUN.mode!=="r2")return;
+    var pts=kind==="verse"?+D.settings.verse:kind==="chorus"?+D.settings.chorus:0;
+    RUN.points+=pts;RUN.done++;RUN.marks=RUN.marks||[];RUN.marks.push(kind);
+    RUN.log.push((RUN.title||"(untitled video)")+" · "+(kind==="miss"?"miss":kind+" +"+pts));
+    sc(RUN.team).r2=RUN.points;save();meters();
+    if(RUN.done>=D.settings.r2n)stopRound(false);else nextSong();
+  }
+  $("r2Verse").addEventListener("click",function(){r2Mark("verse")});
+  $("r2Chorus").addEventListener("click",function(){r2Mark("chorus")});
+  $("r2Miss").addEventListener("click",function(){r2Mark("miss")});
+  $("r2Replace").addEventListener("click",function(){if(RUN.mode==="r2")nextSong()});
+  $("r2Back").addEventListener("click",function(){try{player.seekTo(Math.max(0,player.getCurrentTime()-10),true)}catch(e){}});
+
+  var last=performance.now();
+  setInterval(function(){
+    var now=performance.now(),dt=now-last;last=now;
+    if(RUN.mode==="r1"&&!RUN.paused){
+      RUN.remain-=dt;RUN.songWall+=dt;if(ytState===1)RUN.songMs+=dt;
+      updSkip();meters();
+      if(RUN.remain<=0){RUN.remain=0;stopRound(false)}
+    }
+  },200);
+
+  /* ---------- round 3 ---------- */
+  var R3={cards:[],order:[],shown:{},board:false,lb:-1,matches:{}};
+  var uid=0;
+  function addFiles(list){
+    Array.prototype.forEach.call(list,function(f){if(!/^image\//.test(f.type))return;R3.cards.push({id:++uid,url:URL.createObjectURL(f),name:""})});
+    renderR3();
+  }
+  $("files").addEventListener("change",function(){addFiles(this.files);this.value=""});
+  var drop=$("drop");
+  ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over")})});
+  ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over")})});
+  drop.addEventListener("drop",function(e){if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files)});
+  window.addEventListener("beforeunload",function(e){if(R3.cards.length){e.preventDefault();e.returnValue=""}});
+
+  function renderR3(){
+    $("r3Setup").hidden=R3.board;$("r3Board").hidden=!R3.board;
+    if(!R3.board){
+      $("upCard").hidden=!R3.cards.length;
+      $("upCount").textContent=R3.cards.length+" card"+(R3.cards.length===1?"":"s");
+      var ul=$("uplist");ul.innerHTML="";
+      R3.cards.forEach(function(c,i){
+        var d=document.createElement("div");d.className="up";
+        var img=document.createElement("img");img.src=c.url;img.alt="Wrapped card "+(i+1);d.appendChild(img);
+        var row=document.createElement("div");row.className="row";
+        var inp=document.createElement("input");inp.type="text";inp.placeholder="First name";inp.value=c.name;inp.id="nm-"+c.id;inp.setAttribute("aria-label","Name for card "+(i+1));
+        inp.addEventListener("input",function(){c.name=inp.value.trim()});
+        var x=document.createElement("button");x.type="button";x.className="x";x.textContent="×";x.setAttribute("aria-label","Remove card "+(i+1));
+        x.addEventListener("click",function(){URL.revokeObjectURL(c.url);R3.cards=R3.cards.filter(function(o){return o!==c});renderR3()});
+        row.appendChild(inp);row.appendChild(x);d.appendChild(row);ul.appendChild(d);
+      });
+      return;
+    }
+    var box=$("cards");box.innerHTML="";
+    R3.order.forEach(function(c,i){
+      var b=document.createElement("button");b.type="button";b.className="flip"+(R3.shown[c.id]?" on":"");b.setAttribute("aria-label","Card "+(i+1)+(R3.shown[c.id]?": "+c.name:""));
+      b.innerHTML='<div class="inner"><div class="face front"><span class="num"></span><img alt=""></div><div class="face back"><span class="num"></span><b></b></div></div>';
+      b.querySelectorAll(".num").forEach(function(n){n.textContent=i+1});
+      b.querySelector("img").src=c.url;b.querySelector("b").textContent=c.name;
+      b.addEventListener("click",function(){openLb(i)});
+      box.appendChild(b);
+    });
+    var names=R3.order.map(function(c){return c.name}).sort(function(a,b){return a.localeCompare(b)});
+    var bank=$("bank");bank.innerHTML="";names.forEach(function(n){var li=document.createElement("li");li.textContent=n;bank.appendChild(li)});
+    var shown=Object.keys(R3.shown).length;$("revealCount").textContent=shown+" of "+R3.order.length+" revealed";
+    $("revealNext").disabled=shown>=R3.order.length;
+    var rs=$("r3scores");rs.innerHTML="";
+    D.teams.forEach(function(t){
+      var l=document.createElement("label");l.appendChild(document.createTextNode(t));
+      var inp=document.createElement("input");inp.type="number";inp.min="0";inp.step="1";inp.id="m-"+t.replace(/\W+/g,"_");
+      inp.value=sc(t).r3||"";inp.placeholder="0";
+      inp.addEventListener("input",function(){var v=parseInt(inp.value,10);sc(t).r3=isNaN(v)?0:Math.max(0,v);save()});
+      l.appendChild(inp);rs.appendChild(l);
+    });
+    if(!D.teams.length){var n=document.createElement("p");n.className="note";n.textContent="Add teams on the Setup tab to score this round.";rs.appendChild(n)}
+  }
+  $("showBoard").addEventListener("click",function(){
+    var st=$("upStatus");
+    if(!R3.cards.length){st.textContent="Add at least one screenshot.";return}
+    var missing=R3.cards.filter(function(c){return !c.name}).length;
+    if(missing){st.textContent=missing+" card"+(missing===1?" needs":"s need")+" a name.";return}
+    st.textContent="";
+    var a=R3.cards.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+    R3.order=a;R3.shown={};R3.board=true;renderR3();
+  });
+  $("backToSetup").addEventListener("click",function(){R3.board=false;renderR3()});
+  function revealNext(){if(!R3.board)return;for(var i=0;i<R3.order.length;i++){var c=R3.order[i];if(!R3.shown[c.id]){R3.shown[c.id]=1;renderR3();return}}}
+  $("revealNext").addEventListener("click",revealNext);
+  $("revealAll").addEventListener("click",function(){R3.order.forEach(function(c){R3.shown[c.id]=1});renderR3()});
+  $("hideAll").addEventListener("click",function(){R3.shown={};renderR3()});
+  function openLb(i){R3.lb=i;var c=R3.order[i];$("lbImg").src=c.url;$("lbImg").alt="Wrapped card "+(i+1);
+    $("lbCap").textContent="Card "+(i+1)+(R3.shown[c.id]?" · "+c.name:"");$("lb").hidden=false;$("lbClose").focus()}
+  function closeLb(){$("lb").hidden=true;R3.lb=-1}
+  $("lbClose").addEventListener("click",closeLb);
+  $("lb").addEventListener("click",function(e){if(e.target===this)closeLb()});
+  $("lbPrev").addEventListener("click",function(){openLb((R3.lb-1+R3.order.length)%R3.order.length)});
+  $("lbNext").addEventListener("click",function(){openLb((R3.lb+1)%R3.order.length)});
+
+  /* ---------- scores ---------- */
+  var editing=false;
+  function total(t){var s=sc(t);return s.r1*D.settings.r1pts+s.r2+s.r3*D.settings.r3pts}
+  function renderScores(){
+    var rows=D.teams.slice().sort(function(a,b){return total(b)-total(a)});
+    var tb=$("scoreBody");tb.innerHTML="";var top=rows.length?total(rows[0]):0,rank=0,prev=null;
+    rows.forEach(function(t,i){
+      var tt=total(t);if(tt!==prev){rank=i+1;prev=tt}
+      var tr=document.createElement("tr");if(tt===top&&top>0)tr.className="lead";
+      function cell(txt,cls){var td=document.createElement("td");if(cls)td.className=cls;td.textContent=txt;tr.appendChild(td);return td}
+      cell(rank);cell(t,"team");
+      ["r1","r2","r3"].forEach(function(k){
+        var s=sc(t),td=document.createElement("td");
+        if(editing){var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=s[k];inp.setAttribute("aria-label",t+" "+k);
+          inp.addEventListener("change",function(){var v=parseInt(inp.value,10);s[k]=isNaN(v)?0:Math.max(0,v);save();renderScores()});td.appendChild(inp)}
+        else td.textContent=k==="r1"?s.r1*D.settings.r1pts:k==="r3"?s.r3*D.settings.r3pts:s.r2;
+        tr.appendChild(td);
+      });
+      cell(tt,"total");tb.appendChild(tr);
+    });
+    if(!rows.length){var tr=document.createElement("tr");var td=document.createElement("td");td.colSpan=6;td.className="note";td.style.textAlign="left";td.textContent="Add teams on the Setup tab.";tr.appendChild(td);tb.appendChild(tr)}
+    $("editScores").textContent=editing?"Done editing":"Edit scores";
+    $("scoreNote").textContent=editing?"While editing, Round 1 is songs guessed and Round 3 is correct matches; points are worked out from the Setup tab.":"Round 1: "+D.settings.r1pts+" pt per song · Round 2: verse "+D.settings.verse+", chorus "+D.settings.chorus+" · Round 3: "+D.settings.r3pts+" pt per match";
+  }
+  $("editScores").addEventListener("click",function(){editing=!editing;renderScores()});
+
+  /* ---------- keys ---------- */
+  document.addEventListener("keydown",function(e){
+    if(typing(e)||e.metaKey||e.ctrlKey||e.altKey)return;
+    var k=e.key.toLowerCase();
+    if(!$("lb").hidden){if(k==="escape")closeLb();else if(k==="arrowright")$("lbNext").click();else if(k==="arrowleft")$("lbPrev").click();return}
+    if(RUN.mode==="r1"){if(k==="enter"){e.preventDefault();r1Correct()}else if(k==="s")r1Skip();else if(k==="p")togglePause()}
+    else if(RUN.mode==="r2"){if(k==="v")r2Mark("verse");else if(k==="c")r2Mark("chorus");else if(k==="m")r2Mark("miss");else if(k==="p")togglePause()}
+    else if(tab==="r3"&&k==="r")revealNext();
+  });
+
+  show(D.teams.length?"r1":"setup");
+})();
+</script>
+</body>
+</html>
