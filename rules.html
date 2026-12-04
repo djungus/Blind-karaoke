@@ -4,158 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mic Check Rules</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* Layout: a single rules sheet in the Science Olympiad format, numbered sections with lettered rules, readable on screen and on paper. */
+/* Layout: one rules-manual page. Bold capitalized section labels run into the text; lettered rules and roman sub-rules hang-indent beneath. Deliberately a single black-on-white paper look. */
 :root{
-  --bg:#F4F1F8; --paper:#FFFFFF; --ink:#1B1626; --muted:#5E566E; --line:#DCD5E6;
-  --amber:#B86E00; --amber-bg:#FFF1DA; --pink:#C2305E;
-  --display:"Big Shoulders Display","Arial Narrow","Helvetica Neue",Arial,sans-serif;
-  --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --desk:#E6E6E6; --paper:#FFFFFF; --ink:#000000; --rule:#000000; --soft:#555555;
+  --face:Arial,"Helvetica Neue",Helvetica,"Liberation Sans",sans-serif;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#16121F; --paper:#221C30; --ink:#F5F0FB; --muted:#ADA3C2; --line:#3A3150;
-  --amber:#FFB23F; --amber-bg:#33270F; --pink:#FF5D8F; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#16121F; --paper:#221C30; --ink:#F5F0FB; --muted:#ADA3C2; --line:#3A3150;
-  --amber:#FFB23F; --amber-bg:#33270F; --pink:#FF5D8F; color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
-.wrap{max-width:820px;margin:0 auto;padding-block:32px 64px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.sheet{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:clamp(20px,5vw,44px);display:flex;flex-direction:column;gap:26px}
-header{display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:18px}
-.eyebrow{color:var(--amber);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem}
-h1{font-family:var(--display);font-weight:900;font-size:clamp(2.8rem,9vw,4.4rem);line-height:.9;margin:0;letter-spacing:.01em}
-h1 span{color:var(--amber)}
-.meta{display:flex;flex-wrap:wrap;gap:6px 28px;font-weight:600;margin-top:8px}
-.meta b{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.82rem;color:var(--muted);margin-right:6px}
-section{display:flex;flex-direction:column;gap:12px}
-h2{font-family:var(--display);font-weight:900;font-size:1.7rem;line-height:1;margin:0;letter-spacing:.02em;text-transform:uppercase;display:flex;gap:12px;align-items:baseline}
-h2 .n{color:var(--amber)}
-h3{font-family:var(--display);font-weight:700;font-size:1.3rem;margin:8px 0 0;letter-spacing:.01em}
-h3 small{font-family:var(--body);font-weight:600;font-size:.85rem;color:var(--muted);margin-left:8px;letter-spacing:0}
-p{margin:0;max-width:68ch}
-ol{margin:0;padding-left:1.8em;display:flex;flex-direction:column;gap:7px;max-width:68ch}
-ol.alpha{list-style:lower-alpha}
-ol.roman{list-style:lower-roman;margin-top:6px}
-li::marker{font-weight:800;color:var(--muted)}
-.pts{display:inline-block;background:var(--amber-bg);color:var(--amber);font-weight:800;border-radius:999px;padding:0 9px;font-size:.92em;white-space:nowrap}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-.tablewrap{overflow-x:auto}
-th,td{text-align:left;padding:9px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}
-th{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-td:last-child,th:last-child{text-align:right;white-space:nowrap}
-.foot{color:var(--muted);font-size:.9rem;border-top:1.5px solid var(--line);padding-top:14px}
-a{color:var(--amber)}
+body{background:var(--desk);color:var(--ink);font-family:var(--face);font-size:15px;line-height:1.38}
+.desk{padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{background:var(--paper);max-width:8.5in;margin:0 auto;padding:clamp(22px,7vw,0.85in) clamp(18px,6vw,0.8in);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.runhead{display:flex;justify-content:space-between;gap:12px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--rule);padding-bottom:4px;margin-bottom:18px}
+h1{font-size:1.75rem;font-weight:700;text-transform:uppercase;margin:0;letter-spacing:.01em;line-height:1.1}
+.sub{font-weight:700;font-size:.95rem;margin:2px 0 14px}
+.sec{margin:0 0 12px}
+.sec > p{margin:0}
+.lab{font-weight:700;text-transform:uppercase}
+.team{display:flex;flex-wrap:wrap;gap:2px 40px;margin:6px 0 0 1.6em;font-weight:700;text-transform:uppercase}
+.team span b{font-weight:400;text-transform:none}
+ol{margin:4px 0 0;padding-left:1.6em}
+ol li{margin:0 0 3px;padding-left:.25em}
+ol.a{list-style:lower-alpha}
+ol.i{list-style:lower-roman;padding-left:2em}
+ol.n{list-style:none;padding-left:1.6em;counter-reset:n}
+ol.n > li{counter-increment:n;position:relative}
+ol.n > li::before{content:"(" counter(n) ")";position:absolute;left:-1.85em}
+li::marker{font-weight:400}
+.rh{font-weight:700}
+.end{margin-top:18px;padding-top:6px;border-top:1px solid var(--rule);font-size:.82rem;color:var(--soft);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media print{
-  :root{--bg:#fff;--paper:#fff;--ink:#000;--muted:#444;--line:#bbb;--amber:#000;--amber-bg:#eee}
-  body{font-size:11.5pt}
-  .wrap{padding:0;max-width:none}
-  .sheet{border:0;border-radius:0;padding:0;gap:18px}
-  section{break-inside:avoid-page}
-  .noprint{display:none}
+  @page{size:letter;margin:0.6in 0.7in}
+  body{background:#fff;font-size:10.5pt}
+  .desk{padding:0}
+  .page{max-width:none;padding:0;box-shadow:none}
+  li,.sec > p{break-inside:avoid}
 }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <article class="sheet">
-    <header>
-      <span class="eyebrow">Trial event</span>
-      <h1>Mic <span>Check</span></h1>
-      <div class="meta">
-        <span><b>Type</b>Music knowledge and performance</span>
-        <span><b>A team of up to</b>4</span>
-        <span><b>Approximate time</b>Set by the event supervisor</span>
-      </div>
-    </header>
+<div class="desk">
+<article class="page">
+  <div class="runhead"><span>Mic Check</span><span>Trial Event</span></div>
 
-    <section>
-      <h2><span class="n">1.</span> Description</h2>
-      <p>Teams show what they know about popular music across three rounds: naming songs from teammates' miming, singing along to karaoke instrumentals without seeing the lyrics, and matching Spotify Wrapped summaries to the people they belong to.</p>
-    </section>
+  <h1>Mic Check</h1>
+  <p class="sub">Trial Event</p>
 
-    <section>
-      <h2><span class="n">2.</span> Event parameters</h2>
-      <ol class="alpha">
-        <li>Phones, smartwatches, earbuds and other electronic devices must be put away for the whole event. Printed or written lyrics are not allowed.</li>
-        <li>The event supervisor plays all songs from one computer and screen. Only the event supervisor operates it.</li>
-        <li>Before the event, each participant may send the event supervisor one screenshot of their Spotify Wrapped (top songs or top artists) by the posted deadline. Submitting is optional, but it helps the team in Round 3 (see Round 3, rule c).</li>
-        <li>Teams should bring a writing utensil. Answer sheets for Round 3 are provided.</li>
-        <li>The event supervisor may change point values or time limits before the event begins. Any change applies to every team.</li>
-      </ol>
-    </section>
+  <div class="sec">
+    <p><span class="lab">1. Description:</span> Teams will demonstrate their knowledge of popular music by identifying songs from teammates' pantomime, performing blind karaoke to instrumental tracks, and matching Spotify Wrapped summaries to the participants they belong to.</p>
+    <div class="team"><span>A Team of up to: <b>4</b></span><span>Approximate Time: <b>Determined by the Event Supervisor</b></span></div>
+  </div>
 
-    <section>
-      <h2><span class="n">3.</span> The competition</h2>
+  <div class="sec">
+    <p><span class="lab">2. Event Parameters:</span></p>
+    <ol class="a">
+      <li>Participants must not use phones, smartwatches, earbuds, or other electronic devices at any time during the event. Printed or written lyrics are not permitted.</li>
+      <li>All audio and video will be played by the Event Supervisor from a single computer and display. Only the Event Supervisor may operate it.</li>
+      <li>Prior to the event, each participant may submit one (1) screenshot of their Spotify Wrapped (top songs or top artists) to the Event Supervisor by the posted deadline. Submission is optional (see 3.c.iii).</li>
+      <li>Teams should bring writing utensils. Round 3 answer sheets will be provided.</li>
+      <li>Point values and time limits may be adjusted by the Event Supervisor before the start of the event. Any adjustment will apply equally to all teams.</li>
+    </ol>
+  </div>
 
-      <h3>Round 1: Name That Song <small>2 minutes per team</small></h3>
-      <ol class="alpha">
-        <li>The team chooses one guesser. The guesser faces away from the screen for the whole round.</li>
-        <li>Songs play one after another in random order. No song is repeated between teams.</li>
-        <li>Teammates may mime, dance, gesture and mouth the lyrics. They may not speak, sing, hum, whistle, spell, or write anything down.</li>
-        <li>The guesser names the song out loud, and may also name the artist:
-          <ol class="roman">
-            <li>Song title and artist earns <span class="pts">3 points</span>.</li>
-            <li>Song title only earns <span class="pts">2 points</span>.</li>
-          </ol>
-          The event supervisor decides whether the answer is correct, and the next song starts right away. Once the next song starts, the previous one can no longer be scored.
-        </li>
-        <li>After a song has played for 15 seconds, the team may skip it. Teams may skip as many songs as they like.</li>
-        <li>The clock runs only while a song is playing. Time spent loading the next song does not count.</li>
-        <li>If the guesser is giving an answer when time runs out, the event supervisor may award that song.</li>
-        <li>If a teammate speaks or the guesser looks at the screen, that song earns no points and the round moves on.</li>
-      </ol>
+  <div class="sec">
+    <p><span class="lab">3. The Competition:</span> The event consists of three (3) rounds, completed in order.</p>
+    <ol class="a">
+      <li><span class="rh">Round 1 – Name That Song</span> (2 minutes per team)
+        <ol class="i">
+          <li>Each team will designate one (1) guesser, who must face away from the display for the entire round.</li>
+          <li>Songs will be played one after another in random order. No song will be repeated between teams.</li>
+          <li>Teammates may mime, dance, gesture, and mouth lyrics. Teammates must not speak, sing, hum, whistle, spell, or write.</li>
+          <li>The guesser must state the song title aloud and may also state the artist. The Event Supervisor will judge each answer, and the next song will begin immediately. A song may not be scored once the next song has started.</li>
+          <li>A team may skip a song after it has played for fifteen (15) seconds. There is no limit on the number of skips.</li>
+          <li>The round clock runs only while a song is playing. Time spent loading the next song is not counted.</li>
+          <li>If the guesser is giving an answer when time expires, the Event Supervisor may score that song.</li>
+          <li>If a teammate speaks or the guesser looks at the display, that song will receive no points and play will continue.</li>
+        </ol>
+      </li>
+      <li><span class="rh">Round 2 – Blind Karaoke</span> (4 songs per team)
+        <ol class="i">
+          <li>Team members will take turns as the singer. The singer must face away from the display, which shows the lyrics, and will hear only the karaoke instrumental.</li>
+          <li>The singer begins singing the correct lyrics as soon as they recognize the song. Points are awarded according to where the singer begins (see 4.b.ii).</li>
+          <li>The singer has the full length of the song to begin singing or to pass.</li>
+          <li>Each participant may skip one (1) song before beginning to sing. A skipped song will be replaced and does not count toward the team's four (4) songs.</li>
+          <li>The Event Supervisor will determine whether the lyrics are sufficiently accurate and whether the singer began during a verse or the chorus.</li>
+        </ol>
+      </li>
+      <li><span class="rh">Round 3 – Whose Wrapped?</span>
+        <ol class="i">
+          <li>The Event Supervisor will display all submitted Wrapped screenshots, shuffled and numbered, along with a bank of the participants' first names.</li>
+          <li>Each team will submit one (1) answer sheet matching a name to each numbered card within the time limit set by the Event Supervisor. Teammates may confer quietly.</li>
+          <li>Cards include every participant who submitted a screenshot, including members of the competing team. Because teams will recognize their own members' cards, each card a team submits is an assured correct match.</li>
+          <li>Answers will be revealed after all answer sheets have been collected.</li>
+        </ol>
+      </li>
+    </ol>
+  </div>
 
-      <h3>Round 2: Blind Karaoke <small>4 songs per team</small></h3>
-      <ol class="alpha">
-        <li>Team members take turns as the singer. The singer faces away from the screen, where the lyrics are shown, and hears only the karaoke instrumental.</li>
-        <li>The singer starts singing the correct lyrics as soon as they recognize the song:
-          <ol class="roman">
-            <li>Starting during a verse earns <span class="pts">3 points</span>.</li>
-            <li>Starting at the chorus earns <span class="pts">2 points</span>.</li>
-            <li>Passing, or not singing the correct lyrics, earns no points.</li>
-          </ol>
-        </li>
-        <li>The singer has the full length of the song to start singing or to pass.</li>
-        <li>Each participant may skip one song before they start singing. A skipped song is replaced with a new one and does not count toward the team's 4 songs.</li>
-        <li>The event supervisor decides whether the lyrics are close enough to count and whether the singer started during a verse or the chorus.</li>
-      </ol>
+  <div class="sec">
+    <p><span class="lab">4. Scoring:</span></p>
+    <ol class="a">
+      <li>High score wins. Final Score = Round 1 points + Round 2 points + Round 3 points.</li>
+      <li>Points will be awarded as follows:
+        <ol class="i">
+          <li>Round 1: three (3) points for each correct song title and artist; two (2) points for each correct song title only.</li>
+          <li>Round 2: three (3) points for beginning during a verse; two (2) points for beginning at the chorus; zero (0) points for a pass or incorrect lyrics.</li>
+          <li>Round 3: one (1) point for each correct match.</li>
+        </ol>
+      </li>
+      <li>Tiebreakers: Ties will be broken by the following, in order:
+        <ol class="n">
+          <li>Higher Round 2 score.</li>
+          <li>Higher Round 1 score.</li>
+          <li>Higher Round 3 score.</li>
+        </ol>
+      </li>
+      <li>Teams that do not compete will be ranked below all teams that compete.</li>
+    </ol>
+  </div>
 
-      <h3>Round 3: Whose Wrapped?</h3>
-      <ol class="alpha">
-        <li>The event supervisor shows every submitted Wrapped screenshot on screen, shuffled and numbered, with a bank of the participants' first names.</li>
-        <li>Each team turns in one answer sheet, matching a name to each numbered card, within the time the event supervisor sets. Teammates may discuss quietly.</li>
-        <li>Cards include every participant who submitted a screenshot, including a team's own members. A team will know its own members' cards, so each one it submitted is an easy correct match.</li>
-        <li>The event supervisor then reveals the answers. Each correct match earns <span class="pts">1 point</span>.</li>
-      </ol>
-    </section>
-
-    <section>
-      <h2><span class="n">4.</span> Scoring</h2>
-      <div class="tablewrap">
-        <table>
-          <thead><tr><th scope="col">Round</th><th scope="col">How points are earned</th><th scope="col">Points</th></tr></thead>
-          <tbody>
-            <tr><td>1. Name That Song</td><td>Song title and artist / song title only</td><td>3 / 2</td></tr>
-            <tr><td>2. Blind Karaoke</td><td>Starting during a verse / starting at the chorus</td><td>3 / 2</td></tr>
-            <tr><td>3. Whose Wrapped?</td><td>Each correct match</td><td>1 each</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <ol class="alpha">
-        <li>A team's final score is its points from all three rounds added together. The highest score wins.</li>
-        <li>Ties are broken by, in order: (i) the higher Round 2 score, (ii) the higher Round 1 score, (iii) the higher Round 3 score.</li>
-        <li>Teams that do not compete are ranked below all teams that do.</li>
-      </ol>
-    </section>
-
-    <p class="foot">This is a trial event. Its rules may differ from standard Science Olympiad events. Questions about these rules go to the event supervisor before the event begins.</p>
-  </article>
-</main>
+  <div class="end"><span>This is a trial event. Its rules may differ from those of standard events. Questions should be directed to the Event Supervisor before the event begins.</span><span>Mic Check</span></div>
+</article>
+</div>
 </body>
 </html>
