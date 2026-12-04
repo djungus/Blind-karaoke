@@ -502,7 +502,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
     var r=round();
     if(r==="r1"){
       $("meterALabel").textContent="Songs";$("meterAVal").textContent=RUN.mode?RUN.count:(picked?sc(picked).r1:0);
-      $("meterB").hidden=false;$("meterBLabel").textContent="Time";
+      $("meterB").hidden=false;$("meterBLabel").textContent=RUN.mode&&!RUN.paused&&ytState!==1?"Waiting for song":"Time";
       var ms=RUN.mode?RUN.remain:D.settings.r1sec*1000;$("meterBVal").textContent=fmt(ms);
       $("meterB").classList.toggle("low",!!RUN.mode&&RUN.remain<=15000);
     }else{
@@ -593,7 +593,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
   setInterval(function(){
     var now=performance.now(),dt=now-last;last=now;
     if(RUN.mode==="r1"&&!RUN.paused){
-      RUN.remain-=dt;RUN.songWall+=dt;if(ytState===1)RUN.songMs+=dt;
+      if(ytState===1){RUN.remain-=dt;RUN.songWall+=dt;RUN.songMs+=dt} // clock runs only while a song is playing
       updSkip();meters();
       if(RUN.remain<=0){RUN.remain=0;stopRound(false)}
     }
