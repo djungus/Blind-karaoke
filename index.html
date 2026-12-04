@@ -186,7 +186,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
         <div class="field">
           <label for="pl1">Round 1: songs with vocals</label>
           <input id="pl1" type="url" placeholder="https://www.youtube.com/playlist?list=…" autocomplete="off">
-          <p class="note suggest">Tested: <a href="https://www.youtube.com/playlist?list=PLGBuKfnErZlAbEOlbZwlB7a1YEYL8uu6k" target="_blank" rel="noopener">Best Songs 2000 to 2026</a> <button class="use" type="button" data-fill="pl1" data-url="https://www.youtube.com/playlist?list=PLGBuKfnErZlAbEOlbZwlB7a1YEYL8uu6k">Use this</button></p>
+          <p class="note suggest">Tested: <a href="https://www.youtube.com/playlist?list=PLLaK9aFdqrhO8U4Y5fL4I49NsPVuX4fib" target="_blank" rel="noopener">2010s &amp; 2000s Throwback (lyric videos)</a> <button class="use" type="button" data-fill="pl1" data-url="https://www.youtube.com/playlist?list=PLLaK9aFdqrhO8U4Y5fL4I49NsPVuX4fib">Use this</button></p>
         </div>
         <div class="field">
           <label for="pl2">Round 2: karaoke instrumentals</label>
@@ -204,7 +204,8 @@ td input{width:90px;text-align:right;font-size:1.1rem}
         <div class="field"><label for="s-r1sec">Round 1 time (seconds)</label><input id="s-r1sec" type="number" min="10" step="5"></div>
         <div class="field"><label for="s-skip">Skip unlocks after (seconds)</label><input id="s-skip" type="number" min="0" step="1"></div>
         <div class="field"><label for="s-r1start">Start each song at (seconds)</label><input id="s-r1start" type="number" min="0" step="5"></div>
-        <div class="field"><label for="s-r1pts">Round 1 points per song</label><input id="s-r1pts" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-r1full">Round 1 song + artist points</label><input id="s-r1full" type="number" min="0" step="1"></div>
+        <div class="field"><label for="s-r1name">Round 1 song-only points</label><input id="s-r1name" type="number" min="0" step="1"></div>
         <div class="field"><label for="s-r2n">Round 2 songs per team</label><input id="s-r2n" type="number" min="1" step="1"></div>
         <div class="field"><label for="s-verse">Round 2 verse points</label><input id="s-verse" type="number" min="0" step="1"></div>
         <div class="field"><label for="s-chorus">Round 2 chorus points</label><input id="s-chorus" type="number" min="0" step="1"></div>
@@ -247,13 +248,14 @@ td input{width:90px;text-align:right;font-size:1.1rem}
     </div>
 
     <div class="controls" id="c1" hidden>
-      <button class="btn ok big" id="r1Correct" type="button">Correct</button>
+      <button class="btn ok big" id="r1Full" type="button">Song + artist</button>
+      <button class="btn amber big" id="r1Name" type="button">Song only</button>
       <button class="btn line big" id="r1Skip" type="button" hidden>Skip</button>
       <span class="skipwait" id="r1SkipWait"></span>
       <button class="btn line" id="pauseBtn1" type="button">Pause</button>
       <button class="btn line" id="r1Stop" type="button">End turn</button>
     </div>
-    <p class="keys" id="k1" hidden><kbd>Enter</kbd> correct · <kbd>S</kbd> skip · <kbd>P</kbd> pause</p>
+    <p class="keys" id="k1" hidden><kbd>Enter</kbd> song + artist · <kbd>N</kbd> song only · <kbd>S</kbd> skip · <kbd>P</kbd> pause</p>
 
     <div class="controls" id="c2" hidden>
       <button class="btn amber big" id="r2Verse" type="button">Verse</button>
@@ -271,7 +273,9 @@ td input{width:90px;text-align:right;font-size:1.1rem}
       <div class="tally" id="resTally" hidden></div>
       <ol id="resList"></ol>
       <div class="row" style="justify-content:center">
-        <button class="btn amber" id="graceBtn" type="button" hidden>+1 for the last song</button>
+        <span class="row" id="graceRow" hidden><span class="note">Last song, if they were mid-answer:</span>
+          <button class="btn ok" id="graceFull" type="button">Song + artist</button>
+          <button class="btn amber" id="graceName" type="button">Song only</button></span>
         <button class="btn line" id="doneBtn" type="button">Next team</button>
       </div>
     </div>
@@ -351,13 +355,21 @@ td input{width:90px;text-align:right;font-size:1.1rem}
 (function(){
   "use strict";
   var KEY="miccheck:v1";
-  var DEF={teams:[],settings:{r1sec:120,skip:15,r1start:0,r1pts:1,r2n:4,verse:2,chorus:1,r3pts:1},
-    lists:{r1:{url:"",ids:[]},r2:{url:"",ids:[]}},used:{r1:[],r2:[]},bad:[],scores:{}};
+  var DEF={teams:[],settings:{r1sec:120,skip:15,r1start:0,r1full:3,r1name:2,r2n:4,verse:3,chorus:2,r3pts:1},
+    lists:{r1:{url:"https://www.youtube.com/playlist?list=PLLaK9aFdqrhO8U4Y5fL4I49NsPVuX4fib",ids:[]},r2:{url:"",ids:[]}},used:{r1:[],r2:[]},bad:[],scores:{}};
   var D;
   try{D=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){D=null}
   if(!D||typeof D!=="object")D=JSON.parse(JSON.stringify(DEF));
   for(var k in DEF)if(!(k in D))D[k]=JSON.parse(JSON.stringify(DEF[k]));
   for(var s in DEF.settings)if(!(s in D.settings))D.settings[s]=DEF.settings[s];
+  // v2: Round 1 is scored in points (song + artist / song only), new Round 2 defaults, Throwback playlist default
+  if(!D.ver){
+    if(D.settings.verse===2&&D.settings.chorus===1){D.settings.verse=3;D.settings.chorus=2}
+    var oldPts=+D.settings.r1pts||1;for(var tm in D.scores)D.scores[tm].r1=(D.scores[tm].r1||0)*oldPts;
+    delete D.settings.r1pts;
+    if(!D.lists.r1.url)D.lists.r1.url=DEF.lists.r1.url;
+    D.ver=2;
+  }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
   var $=function(id){return document.getElementById(id)};
   function sc(team){if(!D.scores[team])D.scores[team]={r1:0,r2:0,r3:0};return D.scores[team]}
@@ -380,7 +392,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
   document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab)})});
 
   /* ---------- setup ---------- */
-  var SETS={"s-r1sec":"r1sec","s-skip":"skip","s-r1start":"r1start","s-r1pts":"r1pts","s-r2n":"r2n","s-verse":"verse","s-chorus":"chorus","s-r3pts":"r3pts"};
+  var SETS={"s-r1sec":"r1sec","s-skip":"skip","s-r1start":"r1start","s-r1full":"r1full","s-r1name":"r1name","s-r2n":"r2n","s-verse":"verse","s-chorus":"chorus","s-r3pts":"r3pts"};
   function renderSetup(){
     $("teamsInput").value=D.teams.join("\n");
     $("pl1").value=D.lists.r1.url;$("pl2").value=D.lists.r2.url;
@@ -489,13 +501,14 @@ td input{width:90px;text-align:right;font-size:1.1rem}
     D.teams.forEach(function(t){
       var b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",String(picked===t));b.disabled=busy;
       b.appendChild(document.createTextNode(t));
-      var v=sc(t)[r];if(v){var sm=document.createElement("small");sm.textContent=(r==="r1"?v+" songs":v+" pts");b.appendChild(sm)}
+      var v=sc(t)[r];if(v){var sm=document.createElement("small");sm.textContent=v+" pts";b.appendChild(sm)}
       b.addEventListener("click",function(){picked=t;$("result").hidden=true;renderPlay()});pk.appendChild(b);
     });
     var hasList=D.lists[r].ids.length>0;
     $("startBtn").disabled=busy||!picked||!ytReady||!hasList;
     $("startBtn").textContent=picked?"Start "+picked:"Start";
     $("pickRow").hidden=busy;
+    $("r1Full").textContent="Song + artist +"+D.settings.r1full;$("r1Name").textContent="Song only +"+D.settings.r1name;
     $("c1").hidden=!(busy&&r==="r1");$("k1").hidden=$("c1").hidden;
     $("c2").hidden=!(busy&&r==="r2");$("k2").hidden=$("c2").hidden;
     $("cover").hidden=busy;
@@ -511,7 +524,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
   function meters(){
     var r=round();
     if(r==="r1"){
-      $("meterALabel").textContent="Songs";$("meterAVal").textContent=RUN.mode?RUN.count:(picked?sc(picked).r1:0);
+      $("meterALabel").textContent="Points";$("meterAVal").textContent=RUN.mode?RUN.points:(picked?sc(picked).r1:0);
       $("meterB").hidden=false;$("meterBLabel").textContent=RUN.mode&&!RUN.paused&&ytState!==1?"Waiting for song":"Time";
       var ms=RUN.mode?RUN.remain:D.settings.r1sec*1000;$("meterBVal").textContent=fmt(ms);
       $("meterB").classList.toggle("low",!!RUN.mode&&RUN.remain<=15000);
@@ -554,21 +567,31 @@ td input{width:90px;text-align:right;font-size:1.1rem}
   }
   function showResult(r){
     var t=RUN.team,res=$("result");res.hidden=false;
-    $("resTitle").textContent=r==="r1"?"Time! "+t+" got "+RUN.count+" song"+(RUN.count===1?"":"s"):t+" scored "+RUN.points+" point"+(RUN.points===1?"":"s");
+    $("resTitle").textContent=r1Title(t,r);
     $("resText").textContent=r==="r1"?"Saved to the scoreboard.":"Saved to the scoreboard.";
     var ol=$("resList");ol.innerHTML="";
     RUN.log.forEach(function(l){var li=document.createElement("li");li.textContent=l;ol.appendChild(li)});
     ol.hidden=!RUN.log.length;
-    $("graceBtn").hidden=r!=="r1";$("graceBtn").disabled=false;$("graceBtn").textContent="+1 for the last song";
+    $("graceRow").hidden=r!=="r1";$("graceFull").disabled=false;$("graceName").disabled=false;
+    $("graceFull").textContent="Song + artist +"+D.settings.r1full;$("graceName").textContent="Song only +"+D.settings.r1name;
     var tl=$("resTally");tl.innerHTML="";tl.hidden=r!=="r2";
     if(r==="r2"){RUN.marks.forEach(function(m){var s=document.createElement("span");s.className=m==="verse"?"v":m==="chorus"?"c":"";s.textContent=m==="verse"?"Verse":m==="chorus"?"Chorus":"Miss";tl.appendChild(s)})}
     RUN.resultTeam=t;
   }
-  $("graceBtn").addEventListener("click",function(){
-    var t=RUN.resultTeam;if(!t)return;sc(t).r1+=1;save();
-    $("resTitle").textContent="Time! "+t+" got "+sc(t).r1+" song"+(sc(t).r1===1?"":"s");
-    this.disabled=true;this.textContent="Added";
-  });
+  function r1Title(t,r){
+    if(r!=="r1")return t+" scored "+RUN.points+" point"+(RUN.points===1?"":"s");
+    return "Time! "+t+" scored "+RUN.points+" point"+(RUN.points===1?"":"s")+" ("+RUN.count+" song"+(RUN.count===1?"":"s")+")";
+  }
+  function grace(kind){
+    var t=RUN.resultTeam;if(!t||$("graceFull").disabled)return;
+    var pts=kind==="full"?+D.settings.r1full:+D.settings.r1name;
+    RUN.points+=pts;RUN.count++;sc(t).r1=RUN.points;save();
+    $("resTitle").textContent=r1Title(t,"r1");
+    $("graceFull").disabled=true;$("graceName").disabled=true;
+    (kind==="full"?$("graceFull"):$("graceName")).textContent="Added +"+pts;
+  }
+  $("graceFull").addEventListener("click",function(){grace("full")});
+  $("graceName").addEventListener("click",function(){grace("name")});
   $("doneBtn").addEventListener("click",function(){$("result").hidden=true;
     var i=D.teams.indexOf(picked);picked=D.teams[i+1]||null;renderPlay();if(picked)$("startBtn").focus()});
 
@@ -579,9 +602,15 @@ td input{width:90px;text-align:right;font-size:1.1rem}
   }
   function pauseLabels(){$("pauseBtn1").textContent=RUN.paused?"Resume":"Pause";$("pauseBtn2").textContent=RUN.paused?"Resume":"Pause"}
   function togglePause(){if(!RUN.mode)return;RUN.paused=!RUN.paused;try{RUN.paused?player.pauseVideo():player.playVideo()}catch(e){}pauseLabels()}
-  function r1Correct(){if(RUN.mode!=="r1")return;RUN.count++;RUN.log.push(RUN.title||"(untitled video)");sc(RUN.team).r1=RUN.count;save();meters();nextSong()}
+  function r1Correct(kind){
+    if(RUN.mode!=="r1")return;
+    var pts=kind==="full"?+D.settings.r1full:+D.settings.r1name;
+    RUN.count++;RUN.points+=pts;RUN.log.push((RUN.title||"(untitled video)")+" · "+(kind==="full"?"song + artist":"song only")+" +"+pts);
+    sc(RUN.team).r1=RUN.points;save();meters();nextSong();
+  }
   function r1Skip(){if(RUN.mode!=="r1"||$("r1Skip").hidden)return;nextSong()}
-  $("r1Correct").addEventListener("click",r1Correct);
+  $("r1Full").addEventListener("click",function(){r1Correct("full")});
+  $("r1Name").addEventListener("click",function(){r1Correct("name")});
   $("r1Skip").addEventListener("click",r1Skip);
   $("pauseBtn1").addEventListener("click",togglePause);$("pauseBtn2").addEventListener("click",togglePause);
   $("r1Stop").addEventListener("click",function(){if(RUN.mode==="r1")stopRound(false)});
@@ -688,7 +717,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
 
   /* ---------- scores ---------- */
   var editing=false;
-  function total(t){var s=sc(t);return s.r1*D.settings.r1pts+s.r2+s.r3*D.settings.r3pts}
+  function total(t){var s=sc(t);return s.r1+s.r2+s.r3*D.settings.r3pts}
   function renderScores(){
     var rows=D.teams.slice().sort(function(a,b){return total(b)-total(a)});
     var tb=$("scoreBody");tb.innerHTML="";var top=rows.length?total(rows[0]):0,rank=0,prev=null;
@@ -701,14 +730,14 @@ td input{width:90px;text-align:right;font-size:1.1rem}
         var s=sc(t),td=document.createElement("td");
         if(editing){var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=s[k];inp.setAttribute("aria-label",t+" "+k);
           inp.addEventListener("change",function(){var v=parseInt(inp.value,10);s[k]=isNaN(v)?0:Math.max(0,v);save();renderScores()});td.appendChild(inp)}
-        else td.textContent=k==="r1"?s.r1*D.settings.r1pts:k==="r3"?s.r3*D.settings.r3pts:s.r2;
+        else td.textContent=k==="r3"?s.r3*D.settings.r3pts:s[k];
         tr.appendChild(td);
       });
       cell(tt,"total");tb.appendChild(tr);
     });
     if(!rows.length){var tr=document.createElement("tr");var td=document.createElement("td");td.colSpan=6;td.className="note";td.style.textAlign="left";td.textContent="Add teams on the Setup tab.";tr.appendChild(td);tb.appendChild(tr)}
     $("editScores").textContent=editing?"Done editing":"Edit scores";
-    $("scoreNote").textContent=editing?"While editing, Round 1 is songs guessed and Round 3 is correct matches; points are worked out from the Setup tab.":"Round 1: "+D.settings.r1pts+" pt per song · Round 2: verse "+D.settings.verse+", chorus "+D.settings.chorus+" · Round 3: "+D.settings.r3pts+" pt per match";
+    $("scoreNote").textContent=editing?"While editing, Rounds 1 and 2 are points and Round 3 is correct matches; Round 3 points are worked out from the Setup tab.":"Round 1: song + artist "+D.settings.r1full+", song only "+D.settings.r1name+" · Round 2: verse "+D.settings.verse+", chorus "+D.settings.chorus+" · Round 3: "+D.settings.r3pts+" pt per match";
   }
   $("editScores").addEventListener("click",function(){editing=!editing;renderScores()});
 
@@ -717,7 +746,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
     if(typing(e)||e.metaKey||e.ctrlKey||e.altKey)return;
     var k=e.key.toLowerCase();
     if(!$("lb").hidden){if(k==="escape")closeLb();else if(k==="arrowright")$("lbNext").click();else if(k==="arrowleft")$("lbPrev").click();return}
-    if(RUN.mode==="r1"){if(k==="enter"){e.preventDefault();r1Correct()}else if(k==="s")r1Skip();else if(k==="p")togglePause()}
+    if(RUN.mode==="r1"){if(k==="enter"){e.preventDefault();r1Correct("full")}else if(k==="n")r1Correct("name")else if(k==="s")r1Skip();else if(k==="p")togglePause()}
     else if(RUN.mode==="r2"){if(k==="v")r2Mark("verse");else if(k==="c")r2Mark("chorus");else if(k==="m")r2Mark("miss");else if(k==="p")togglePause()}
     else if(tab==="r3"&&k==="r")revealNext();
   });
