@@ -746,7 +746,7 @@ td input{width:90px;text-align:right;font-size:1.1rem}
     if(typing(e)||e.metaKey||e.ctrlKey||e.altKey)return;
     var k=e.key.toLowerCase();
     if(!$("lb").hidden){if(k==="escape")closeLb();else if(k==="arrowright")$("lbNext").click();else if(k==="arrowleft")$("lbPrev").click();return}
-    if(RUN.mode==="r1"){if(k==="enter"){e.preventDefault();r1Correct("full")}else if(k==="n")r1Correct("name")else if(k==="s")r1Skip();else if(k==="p")togglePause()}
+    if(RUN.mode==="r1"){if(k==="enter"){e.preventDefault();r1Correct("full")}else if(k==="n")r1Correct("name");else if(k==="s")r1Skip();else if(k==="p")togglePause()}
     else if(RUN.mode==="r2"){if(k==="v")r2Mark("verse");else if(k==="c")r2Mark("chorus");else if(k==="m")r2Mark("miss");else if(k==="p")togglePause()}
     else if(tab==="r3"&&k==="r")revealNext();
   });
